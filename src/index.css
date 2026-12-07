@@ -2,96 +2,114 @@
 @tailwind components;
 @tailwind utilities;
 
-/* 1. Force the scrollbar to sit 'inside' the width to prevent layout shifts */
-html {
-  overflow-x: hidden;
-  max-width: 100vw;
-}
-
-/* 2. Ensure body and root take full width but never exceed it */
-body {
-  background-color: #0f172a;
-  color: #f8fafc;
-  font-family: 'Inter', sans-serif;
-  margin: 0;
-  padding: 0;
-  width: 100%;
-  overflow-x: hidden;
-  position: relative;
-}
-
-/* 3. Lock the React Root container */
-#root {
-  width: 100%;
-  overflow-x: hidden;
-  position: relative;
-}
-
+/* Design tokens: light is the default, .dark swaps paper and ink */
 :root {
-  font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
-  line-height: 1.5;
-  font-weight: 400;
-
-  color-scheme: light dark;
-  color: rgba(255, 255, 255, 0.87);
-  background-color: #242424;
-
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  --paper: #EEF1F4;
+  --ink: #14213D;
+  --ink-soft: #4A5670;
+  --signal: #2F5BEA;
+  --pass: #1F8A5B;
+  --fail: #C2412D;
+  --rule: #C9D1DC;
+  color-scheme: light;
 }
 
-a {
-  font-weight: 500;
-  color: #646cff;
-  text-decoration: inherit;
+.dark {
+  --paper: #0E1729;
+  --ink: #E6EBF2;
+  --ink-soft: #9AA6BC;
+  --signal: #7C9BFF;
+  --pass: #3FBF86;
+  --fail: #E8735C;
+  --rule: #26344F;
+  color-scheme: dark;
 }
-a:hover {
-  color: #535bf2;
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
 }
 
 body {
   margin: 0;
-  display: flex;
-  place-items: center;
-  min-width: 320px;
-  min-height: 100vh;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "IBM Plex Sans", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
-h1 {
-  font-size: 3.2em;
-  line-height: 1.1;
+/* One clear focus ring for keyboard users everywhere */
+:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 3px;
+  border-radius: 2px;
 }
 
-button {
-  border-radius: 8px;
-  border: 1px solid transparent;
-  padding: 0.6em 1.2em;
-  font-size: 1em;
-  font-weight: 500;
-  font-family: inherit;
-  background-color: #1a1a1a;
-  cursor: pointer;
-  transition: border-color 0.25s;
+/* ---- Motion ---- */
+
+/* Sections fade up once as they scroll into view (Reveal in motion.jsx adds .is-visible) */
+.reveal { opacity: 0; transform: translateY(16px); transition: opacity 0.6s ease, transform 0.6s ease; }
+.reveal.is-visible { opacity: 1; transform: none; }
+
+/* Hero logo rings. Sizes are set with left/width (not translate), because a turning ring would also turn its own offset */
+@keyframes orbit { to { rotate: 360deg; } }
+.orbit-ring {
+  position: absolute; border-radius: 9999px;
+  border: 1px solid var(--rule);
+  width: var(--d); height: var(--d);
+  left: calc((100% - var(--d)) / 2); top: calc((100% - var(--d)) / 2);
 }
-button:hover {
-  border-color: #646cff;
+.orbit-outer { --d: 96%; animation: orbit 70s linear infinite; }
+.orbit-inner { --d: 66%; border-style: dashed; animation: orbit 50s linear infinite reverse; }
+.orbit-outer .orbit-tile { animation: orbit 70s linear infinite reverse; }
+.orbit-inner .orbit-tile { animation: orbit 50s linear infinite; }
+/* Desktop rings grow into the free space beside the photo; the widest only where the text column leaves room */
+@media (min-width: 1024px) {
+  .orbit-outer { --d: 124%; }
+  .orbit-inner { --d: 88%; }
 }
-button:focus,
-button:focus-visible {
-  outline: 4px auto -webkit-focus-ring-color;
+@media (min-width: 1280px) {
+  .orbit-outer { --d: 166%; }
+  .orbit-inner { --d: 114%; }
+}
+.orbit-tile {
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  box-shadow: 0 6px 18px -6px rgb(0 0 0 / 0.35);
+}
+/* Photo width follows the screen height on desktop (0.542 is the photo's width / height),
+   leaving room for the header and the ring above it, so the whole hero fits one screen */
+.hero-portrait { width: 100%; max-width: 22rem; }
+@media (min-width: 1024px) {
+  .hero-portrait { width: min(22rem, calc((100svh - 8rem) * 0.542)); }
 }
 
-@media (prefers-color-scheme: light) {
-  :root {
-    color: #213547;
-    background-color: #ffffff;
-  }
-  a:hover {
-    color: #747bff;
-  }
-  button {
-    background-color: #f9f9f9;
-  }
+/* Soft light behind the head so the photo sits in the rings instead of on flat paper */
+.orbit-glow {
+  position: absolute; inset: 8%; border-radius: 9999px;
+  background: radial-gradient(circle, var(--signal) 0%, transparent 68%);
+  opacity: 0.22; filter: blur(24px);
+}
+
+/* A dot runs between two "How it works" steps */
+@keyframes step-travel {
+  0% { left: 0; opacity: 0; }
+  20% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { left: 100%; opacity: 0; }
+}
+.step-dot {
+  position: absolute; top: -2.5px; left: 0;
+  width: 6px; height: 6px; margin-left: -3px; border-radius: 9999px;
+  background: var(--signal);
+  animation: step-travel 1.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .reveal { opacity: 1; transform: none; transition: none; }
+  .orbit-ring, .orbit-tile, .step-dot { animation: none; }
+  .step-dot { left: 50%; }
 }
